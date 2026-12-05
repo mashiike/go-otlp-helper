@@ -14,6 +14,7 @@ import (
 	"github.com/mashiike/go-otlp-helper/otlp/otlptest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
@@ -21,6 +22,7 @@ import (
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
 	"go.opentelemetry.io/otel/log"
+	"go.opentelemetry.io/otel/sdk/trace"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -115,6 +117,7 @@ func TestServer__HTTP_Trace(t *testing.T) {
 	server := otlptest.NewHTTPServer(mux)
 	defer server.Close()
 	tracerProvider, err := server.Trace.Provider(
+		trace.WithSampler(trace.AlwaysSample()),
 		otlptracehttp.WithHeaders(map[string]string{
 			"test": "test",
 		}),
@@ -204,17 +207,11 @@ func TestServer__HTTP_Logs(t *testing.T) {
 	logger := loggerProvider.Logger("test")
 	var recored log.Record
 	recored.SetTimestamp(time.Now())
-	recored.SetBody(log.StringValue("test log"))
+	recored.SetBody(attribute.StringValue("test log"))
 	recored.SetSeverity(log.SeverityInfo)
 	recored.AddAttributes(
-		log.KeyValue{
-			Key:   "user",
-			Value: log.StringValue("test user"),
-		},
-		log.KeyValue{
-			Key:   "admin",
-			Value: log.BoolValue(true),
-		},
+		attribute.String("user", "test user"),
+		attribute.Bool("admin", true),
 	)
 	logger.Emit(ctx, recored)
 	err = loggerProvider.ForceFlush(ctx)
@@ -260,6 +257,7 @@ func TestServer__gRPC_Trace(t *testing.T) {
 	defer server.Close()
 
 	tracerProvider, err := server.Trace.Provider(
+		trace.WithSampler(trace.AlwaysSample()),
 		otlptracegrpc.WithHeaders(map[string]string{
 			"test": "test",
 		}),
@@ -375,17 +373,11 @@ func TestServer__gRPC_Logs(t *testing.T) {
 	logger := loggerProvider.Logger("test")
 	var recored log.Record
 	recored.SetTimestamp(time.Now())
-	recored.SetBody(log.StringValue("test log"))
+	recored.SetBody(attribute.StringValue("test log"))
 	recored.SetSeverity(log.SeverityInfo)
 	recored.AddAttributes(
-		log.KeyValue{
-			Key:   "user",
-			Value: log.StringValue("test user"),
-		},
-		log.KeyValue{
-			Key:   "admin",
-			Value: log.BoolValue(true),
-		},
+		attribute.String("user", "test user"),
+		attribute.Bool("admin", true),
 	)
 	logger.Emit(ctx, recored)
 	err = loggerProvider.ForceFlush(ctx)
